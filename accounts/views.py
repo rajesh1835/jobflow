@@ -1,17 +1,16 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, authenticate, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth import update_session_auth_hash
 from django.contrib import messages
 
 from .models import UserPreferences
 from .forms import UserRegistrationForm, UserLoginForm, UserPreferencesForm
-
+from .email_utils import send_template_email
 
 # User Registration
 def register(request):
-
-    if request.user.is_authenticated:
-        return redirect("dashboard")
 
     if request.method == "POST":
         form = UserRegistrationForm(request.POST)
@@ -20,7 +19,16 @@ def register(request):
             user = form.save()
             login(request, user)
 
-            return redirect("dashboard")
+            send_template_email(
+                subject="Welcome to JobFlow!",
+                template_name="emails/welcome.html",
+                recipient=user.email,
+                context={
+                    "username": user.get_username(),
+                },
+            )
+
+            return redirect("accounts:login")
 
     else:
         form = UserRegistrationForm()
@@ -102,5 +110,35 @@ def settings_page(request):
     return render(
         request,
         "accounts/settings.html",
+        {"form": form}
+    )
+
+
+@login_required
+def change_password(request):
+    if request.method == "POST":
+        form = PasswordChangeForm(request.user, request.POST)
+
+        if form.is_valid():
+            user = form.save()
+            update_session_auth_hash(request, user)
+
+            send_template_email(
+                subject="Your JobFlow password was changed",
+                template_name="emails/password_change.html",
+                recipient=user.email,
+                context={
+                    "username": user.get_username(),
+                },
+            )
+
+            messages.success(request, "Password changed successfully.")
+            return redirect("accounts:settings")
+    else:
+        form = PasswordChangeForm(request.user)
+
+    return render(
+        request,
+        "accounts/change_password.html",
         {"form": form}
     )

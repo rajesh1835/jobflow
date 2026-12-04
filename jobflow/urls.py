@@ -25,4 +25,5 @@ urlpatterns = [
     path("jf/v1/companies/", include("companies.urls")),
     path("jf/v1/applications/", include("applications.urls")),
     path("jf/v1/interviews/", include("interviews.urls")),
+    path("jf/v1/social/", include("allauth.urls")),
 ]
