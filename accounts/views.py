@@ -6,7 +6,7 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib import messages
 
 from .models import UserPreferences
-from .forms import UserRegistrationForm, UserLoginForm, UserPreferencesForm
+from .forms import UserRegistrationForm, UserLoginForm, UserPreferencesForm, ProfileUpdateForm
 from .email_utils import send_template_email
 
 # User Registration
@@ -140,5 +140,34 @@ def change_password(request):
     return render(
         request,
         "accounts/change_password.html",
+        {"form": form}
+    )
+
+
+@login_required
+def profile(request):
+    return render(request, "accounts/profile.html")
+
+
+@login_required
+def edit_profile(request):
+    if request.method == "POST":
+        form = ProfileUpdateForm(
+            request.POST,
+            request.FILES,
+            instance=request.user
+        )
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Profile updated successfully.")
+            return redirect("accounts:profile")
+
+    else:
+        form = ProfileUpdateForm(instance=request.user)
+
+    return render(
+        request,
+        "accounts/edit_profile.html",
         {"form": form}
     )

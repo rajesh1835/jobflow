@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block page_title %}
+<div>
+    <h1 class="text-lg font-bold text-slate-950">My Profile</h1>
+    <p class="text-xs text-slate-500">Manage your personal information</p>
+</div>
+{% endblock %}
+
+{% block content %}
+
+<div class="max-w-4xl mx-auto space-y-6">
+
+    <div class="bg-white rounded-3xl border border-slate-100 p-6 sm:p-8 shadow-sm">
+
+        <div class="flex flex-col sm:flex-row items-center gap-5">
+
+            {% if request.user.profile_image %}
+                <img src="{{ request.user.profile_image.url }}"
+                     class="w-24 h-24 rounded-full object-cover ring-4 ring-slate-50">
+            {% else %}
+                <div class="w-24 h-24 rounded-full bg-slate-950 text-white flex items-center justify-center text-2xl font-bold">
+                    {{ request.user.initials }}
+                </div>
+            {% endif %}
+
+            <div class="text-center sm:text-left flex-1">
+                <h2 class="text-xl font-bold text-slate-950">
+                    {{ request.user.full_name|default:"Your Name" }}
+                </h2>
+
+                <p class="text-sm text-slate-500 mt-1">
+                    {{ request.user.email }}
+                </p>
+
+                <p class="text-xs text-slate-400 mt-2">
+                    JobFlow Member
+                </p>
+            </div>
+
+            <a href="{% url 'accounts:edit_profile' %}"
+               class="px-5 py-2.5 rounded-full bg-slate-950 text-white text-xs font-semibold hover:bg-slate-800 transition">
+                Edit Profile
+            </a>
+
+        </div>
+
+        <div class="border-t border-slate-100 my-7"></div>
+
+        <h3 class="text-sm font-bold text-slate-950 mb-5">
+            Personal Information
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+
+            <div>
+                <p class="text-xs text-slate-400 mb-1">First Name</p>
+                <p class="text-sm font-medium text-slate-800">
+                    {{ request.user.first_name|default:"Not provided" }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-xs text-slate-400 mb-1">Last Name</p>
+                <p class="text-sm font-medium text-slate-800">
+                    {{ request.user.last_name|default:"Not provided" }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-xs text-slate-400 mb-1">Email Address</p>
+                <p class="text-sm font-medium text-slate-800">
+                    {{ request.user.email }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-xs text-slate-400 mb-1">Phone Number</p>
+                <p class="text-sm font-medium text-slate-800">
+                    {{ request.user.phone|default:"Not provided" }}
+                </p>
+            </div>
+
+        </div>
+
+        <div class="border-t border-slate-100 my-7"></div>
+
+        <h3 class="text-sm font-bold text-slate-950 mb-4">
+            Resume
+        </h3>
+
+        {% if request.user.resume %}
+            <a href="{{ request.user.resume.url }}"
+               target="_blank"
+               class="text-sm text-blue-600 hover:underline">
+                View uploaded resume
+            </a>
+        {% else %}
+            <p class="text-sm text-slate-400">No resume uploaded yet.</p>
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -85,3 +85,30 @@ class UserPreferencesForm(forms.ModelForm):
                 ]
             ),
         }
+
+
+class ProfileUpdateForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = [
+            "first_name",
+            "last_name",
+            "phone",
+            "profile_image",
+            "resume",
+        ]
+
+        widgets = {
+            "first_name": forms.TextInput(attrs={
+                "class": "w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10",
+                "placeholder": "Enter first name",
+            }),
+            "last_name": forms.TextInput(attrs={
+                "class": "w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10",
+                "placeholder": "Enter last name",
+            }),
+            "phone": forms.TextInput(attrs={
+                "class": "w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10",
+                "placeholder": "Enter phone number",
+            }),
+        }
