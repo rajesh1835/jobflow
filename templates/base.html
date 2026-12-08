@@ -215,13 +215,49 @@
 
                 {% block page_title %}{% endblock %}
 
-                <!-- Search Pill Input -->
-                <div class="relative w-full max-w-xs md:max-w-sm">
+                
+            <!-- Navbar Live Search -->
+            <div class="relative w-full max-w-xs md:max-w-sm" id="navbarSearch">
+
+                <!-- Search Input -->
+                <div class="relative">
+
                     <i data-lucide="search"
-                        class="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                    <input type="text" placeholder="Search applications, companies..."
-                        class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200/80 rounded-full text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 shadow-2xs transition">
+                    class="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                    </i>
+
+                    <input
+                        type="text"
+                        id="navbarSearchInput"
+                        placeholder="Search applications, companies..."
+                        autocomplete="off"
+                        class="w-full pl-9 pr-10 py-2 bg-white border border-slate-200/80 rounded-full text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-300 shadow-sm transition"
+                        aria-label="Search applications and companies"
+                        aria-expanded="false"
+                        aria-controls="navbarSearchDropdown"
+                    >
+
+                    <button
+                        type="button"
+                        id="clearSearch"
+                        class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                        aria-label="Clear search">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+
                 </div>
+
+                <!-- Search Dropdown -->
+                <div
+                    id="navbarSearchDropdown"
+                    class="hidden absolute top-full left-0 right-0 mt-3 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden">
+
+                    <div id="searchResults" class="max-h-80 overflow-y-auto p-2">
+                    </div>
+
+                </div>
+
+            </div>
             </div>
 
             <!-- Profile & Notification Controls -->
@@ -453,6 +489,208 @@
                 window.lucide.createIcons();
             }
         });
+
+        // Global Search 
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const searchContainer = document.getElementById("navbarSearch");
+            const searchInput = document.getElementById("navbarSearchInput");
+            const dropdown = document.getElementById("navbarSearchDropdown");
+            const resultsContainer = document.getElementById("searchResults");
+            const clearButton = document.getElementById("clearSearch");
+
+            if (!searchContainer || !searchInput || !dropdown || !resultsContainer) {
+                return;
+            }
+
+            let searchTimeout = null;
+            let activeController = null;
+
+            function openDropdown() {
+                dropdown.classList.remove("hidden");
+                searchInput.setAttribute("aria-expanded", "true");
+            }
+
+            function closeDropdown() {
+                dropdown.classList.add("hidden");
+                searchInput.setAttribute("aria-expanded", "false");
+            }
+
+            function clearResults() {
+                resultsContainer.replaceChildren();
+            }
+
+            function createMessage(message) {
+                const element = document.createElement("div");
+                element.className = "px-4 py-6 text-center text-xs text-slate-400";
+                element.textContent = message;
+                resultsContainer.replaceChildren(element);
+            }
+
+            function createResult(result) {
+
+                const button = document.createElement("button");
+                button.type = "button";
+
+                button.className =
+                    "w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left hover:bg-slate-50 transition";
+
+                const iconWrapper = document.createElement("div");
+                iconWrapper.className =
+                    "w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center shrink-0";
+
+                const icon = document.createElement("i");
+                icon.setAttribute(
+                    "data-lucide",
+                    result.type === "Application" ? "briefcase-business" : "building-2"
+                );
+                icon.className = "w-4 h-4 text-slate-500";
+
+                iconWrapper.appendChild(icon);
+
+                const content = document.createElement("div");
+                content.className = "min-w-0 flex-1";
+
+                const title = document.createElement("p");
+                title.className = "text-sm font-medium text-slate-800 truncate";
+                title.textContent = result.title;
+
+                const subtitle = document.createElement("p");
+                subtitle.className = "text-xs text-slate-500 mt-0.5 truncate";
+                subtitle.textContent = result.subtitle;
+
+                content.append(title, subtitle);
+
+                const type = document.createElement("span");
+                type.className =
+                    "text-[10px] text-slate-400 bg-slate-100 px-2 py-1 rounded-full shrink-0";
+                type.textContent = result.type;
+
+                button.append(iconWrapper, content, type);
+
+                // Select suggestion without opening a new page.
+                button.addEventListener("click", function () {
+                    searchInput.value = result.title;
+                    clearButton.classList.remove("hidden");
+                    closeDropdown();
+                    searchInput.focus();
+                });
+
+                return button;
+            }
+
+            async function performSearch(query) {
+
+                if (activeController) {
+                    activeController.abort();
+                }
+
+                activeController = new AbortController();
+
+                openDropdown();
+                createMessage("Searching...");
+
+                try {
+
+                    const response = await fetch(
+                        "{% url 'search_suggestions' %}?q=" + encodeURIComponent(query),
+                        {
+                            headers: {
+                                "X-Requested-With": "XMLHttpRequest"
+                            },
+                            signal: activeController.signal
+                        }
+                    );
+
+                    if (!response.ok) {
+                        throw new Error("Search request failed");
+                    }
+
+                    const data = await response.json();
+
+                    clearResults();
+
+                    if (data.results.length === 0) {
+                        createMessage("No matching applications or companies found.");
+                        return;
+                    }
+
+                    data.results.forEach(function (result) {
+                        resultsContainer.appendChild(createResult(result));
+                    });
+
+                    if (window.lucide) {
+                        window.lucide.createIcons();
+                    }
+
+                } catch (error) {
+
+                    if (error.name === "AbortError") {
+                        return;
+                    }
+
+                    createMessage("Unable to load suggestions. Please try again.");
+                    console.error("Search error:", error);
+                }
+            }
+
+            searchInput.addEventListener("input", function () {
+
+                const query = searchInput.value.trim();
+
+                clearTimeout(searchTimeout);
+
+                clearButton.classList.toggle("hidden", query.length === 0);
+
+                if (query.length < 2) {
+
+                    if (activeController) {
+                        activeController.abort();
+                    }
+
+                    closeDropdown();
+                    clearResults();
+                    return;
+                }
+
+                searchTimeout = setTimeout(function () {
+                    performSearch(query);
+                }, 300);
+
+            });
+
+            // Close when clicking outside.
+            document.addEventListener("click", function (event) {
+
+                if (!searchContainer.contains(event.target)) {
+                    closeDropdown();
+                }
+
+            });
+
+            // Close with Escape.
+            searchInput.addEventListener("keydown", function (event) {
+
+                if (event.key === "Escape") {
+                    closeDropdown();
+                    searchInput.blur();
+                }
+
+            });
+
+            // Clear search input.
+            clearButton.addEventListener("click", function () {
+
+                searchInput.value = "";
+                clearButton.classList.add("hidden");
+                closeDropdown();
+                clearResults();
+                searchInput.focus();
+
+            });
+
+        });
+
     </script>
 
     {% block extra_js %}{% endblock %}

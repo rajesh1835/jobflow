@@ -3,6 +3,8 @@ from django.contrib.auth.decorators import login_required
 from applications.models import Application
 from companies.models import Company
 from django.db.models import Q, Count
+from django.http import JsonResponse
+
 
 @login_required
 def dashboard(request):
@@ -103,3 +105,57 @@ def analytics(request):
         "Analytics",
         "chart-no-axes-combined",
     )
+
+
+@login_required
+def search_suggestions(request):
+    query = request.GET.get("q", "").strip()
+
+    if len(query) < 2:
+        return JsonResponse({"results": []})
+
+    results = []
+
+    # Search applications
+    applications = (
+        Application.objects
+        .filter(user=request.user)
+        .filter(
+            Q(job_title__icontains=query)
+            | Q(company__name__icontains=query)
+            | Q(location__icontains=query)
+            | Q(status__icontains=query)
+        )
+        .select_related("company")
+        .distinct()[:5]
+    )
+
+    for application in applications:
+        results.append({
+            "type": "Application",
+            "title": application.job_title,
+            "subtitle": application.company.name,
+            "detail": application.location or application.get_status_display(),
+        })
+
+    # Search companies
+    companies = (
+        Company.objects
+        .filter(user=request.user)
+        .filter(
+            Q(name__icontains=query)
+            | Q(industry__icontains=query)
+            | Q(location__icontains=query)
+        )
+        .distinct()[:5]
+    )
+
+    for company in companies:
+        results.append({
+            "type": "Company",
+            "title": company.name,
+            "subtitle": company.industry or "Company",
+            "detail": company.location,
+        })
+
+    return JsonResponse({"results": results})
