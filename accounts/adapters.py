@@ -2,7 +2,7 @@ import logging
 
 from django.db import transaction
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
-
+from django.urls import reverse
 from accounts.email_utils import send_template_email
 
 logger = logging.getLogger(__name__)
@@ -19,9 +19,13 @@ class JobFlowSocialAccountAdapter(DefaultSocialAccountAdapter):
             form=form
         )
 
+        # Dashboard url
+        dashboard_url = request.build_absolute_uri(reverse("dashboard"))
+
         # Prepare welcome email
         context = {
-            "username": user.full_name or user.email
+            "username": user.full_name or user.email,
+            "dashboard_url": dashboard_url
         }
 
         def send_welcome():
