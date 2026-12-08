@@ -8,6 +8,8 @@ django-allauth==65.19.7
 idna==3.20
 oauthlib==4.0.1
 pillow==12.3.0
+psycopg==3.3.9
+psycopg-binary==3.3.9
 pycparser==3.11
 PyJWT==2.15.1
 python-decouple==3.8

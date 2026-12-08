@@ -4,6 +4,7 @@ from applications.models import Application
 from companies.models import Company
 from django.db.models import Q, Count
 from django.http import JsonResponse
+from django.views.decorators.http import require_GET
 
 
 @login_required
@@ -108,6 +109,7 @@ def analytics(request):
 
 
 @login_required
+@require_GET
 def search_suggestions(request):
     query = request.GET.get("q", "").strip()
 
