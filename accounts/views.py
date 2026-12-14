@@ -1,3 +1,5 @@
+import logging
+
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, authenticate, logout
 from django.contrib.auth.decorators import login_required
@@ -8,6 +10,12 @@ from django.contrib import messages
 from .models import UserPreferences
 from .forms import UserRegistrationForm, UserLoginForm, UserPreferencesForm, ProfileUpdateForm
 from .email_utils import send_template_email
+
+from django.contrib.auth import views as auth_views
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
+
+logger = logging.getLogger(__name__)
 
 # User Registration
 def register(request):
@@ -170,3 +178,39 @@ def edit_profile(request):
         "accounts/edit_profile.html",
         {"form": form}
     )
+
+
+# Custom Password Reset Confirm View
+class CustomPasswordResetConfirmView(auth_views.PasswordResetConfirmView):
+
+    template_name = "accounts/password_reset_confirm.html"
+    success_url = reverse_lazy("accounts:password_reset_complete")
+
+    def form_valid(self, form):
+        # Save the new password first
+        response = super().form_valid(form)
+
+        user = self.user
+
+        # Send password changed confirmation email
+        try:
+            send_template_email(
+                subject="Your JobFlow Password Has Been Changed",
+                template_name="accounts/emails/password_changed.html",
+                recipient=user.email,
+                context={
+                    "user": user,
+                    "login_url": self.request.build_absolute_uri(
+                        reverse("accounts:login")
+                    ),
+                    "current_year": timezone.now().year,
+                },
+            )
+
+        except Exception:
+            logger.exception(
+                "Failed to send password change email to %s",
+                user.email,
+            )
+
+        return response

@@ -1,6 +1,7 @@
 from django.urls import path
 from .views import register, user_login, user_logout, settings_page, change_password, profile, edit_profile
 from django.contrib.auth import views as auth_views
+from .views import CustomPasswordResetConfirmView
 
 app_name = "accounts"
 
@@ -13,18 +14,20 @@ urlpatterns = [
     path("profile/", profile, name="profile"),
     path("profile/edit/", edit_profile, name="edit_profile"),
 
+    # Step 1: Request password reset
     path(
         "forgot-password/",
         auth_views.PasswordResetView.as_view(
             template_name="accounts/password_reset_form.html",
-            email_template_name="accounts/password_reset_email.txt",
-            html_email_template_name="accounts/password_reset_email.html",
-            subject_template_name="accounts/password_reset_subject.txt",
+            email_template_name="accounts/emails/password_reset_email.txt",
+            html_email_template_name="accounts/emails/password_reset_email.html",
+            subject_template_name="accounts/emails/password_reset_subject.txt",
             success_url="/jf/v1/accounts/forgot-password/sent/",
         ),
         name="password_reset",
     ),
 
+    # Step 2: Email sent confirmation
     path(
         "forgot-password/sent/",
         auth_views.PasswordResetDoneView.as_view(
@@ -33,15 +36,14 @@ urlpatterns = [
         name="password_reset_done",
     ),
 
+    # Step 3: Confirm new password and send confirmation email
     path(
         "reset/<uidb64>/<token>/",
-        auth_views.PasswordResetConfirmView.as_view(
-            template_name="accounts/password_reset_confirm.html",
-            success_url="/jf/v1/accounts/reset/complete/",
-        ),
+        CustomPasswordResetConfirmView.as_view(),
         name="password_reset_confirm",
     ),
 
+    # Step 4: Password changed successfully
     path(
         "reset/complete/",
         auth_views.PasswordResetCompleteView.as_view(
